@@ -3,14 +3,15 @@ import '../styles/global.css';
 import '../styles/components.css';
 import { url } from '../lib/url';
 import gentiumRegular from '../fonts/GentiumBookPlus-Regular.woff2?url';
-interface Props { title: string; description?: string; nav?: string }
-const { title, description = 'An introduction to textual criticism of the Bible for translators and consultants: the manuscripts, the printed editions and their apparatus, and how to weigh the evidence.', nav } = Astro.props;
+interface Props { title: string; description?: string; nav?: string; /** No outside fonts or scripts (the workbench must work offline). */ selfContained?: boolean }
+const { selfContained = false, title, description = 'An introduction to textual criticism of the Bible for translators and consultants: the manuscripts, the printed editions and their apparatus, and how to weigh the evidence.', nav } = Astro.props;
 const links = [
   ['witnesses/', 'Witnesses'],
   ['guide/', 'Guides'],
   ['guide/examples/', 'Examples'],
   ['learn/', 'Learn'],
   ['background/', 'Background'],
+  ['workbench/', 'Workbench'],
 ];
 ---
 <!doctype html>
@@ -25,9 +26,11 @@ const links = [
   <!-- Under construction: keep search engines out. Remove at launch. (A robots.txt would not work:
        on GitHub Pages it must sit at the domain root, and blocking crawling would hide this tag.) -->
   <meta name="robots" content="noindex, nofollow" />
+  {!selfContained && <>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- display=optional: no font swap flash; slow connections keep the system serif. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew&text=%D7%90&display=optional" />
+  </>}
   <link rel="preload" href={gentiumRegular} as="font" type="font/woff2" crossorigin />
   <script is:inline>
     try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}

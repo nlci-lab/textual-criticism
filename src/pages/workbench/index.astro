@@ -124,7 +124,7 @@ const favours = (name: string) =>
         </fieldset>
         <ol class="readings" id="readings"></ol>
         <button type="button" id="add-reading" class="no-print">Add a reading</button>
-        <label>Notes from your sources<textarea name="issue.sourceNotes" rows="3" dir="auto"></textarea></label>
+        <label>Notes from your sources<textarea name="issue.sourceNotes" data-sigla rows="3" dir="auto"></textarea></label>
         <p class="see small">See: <a href={g('guide/paratext/')}>The apparatus in Paratext</a> · <a href={g('witnesses/')}>Witnesses</a> · <a href={ex(2, 'list-the-readings')}>Example: John 1:18</a></p>
       </section>
 
@@ -137,7 +137,7 @@ const favours = (name: string) =>
             <div class="q">
               <div><b>{q}</b> <span class="small muted">{h}</span></div>
               <Fragment set:html={favours(`issue.external.${k}.favours`)} />
-              <textarea name={`issue.external.${k}.note`} rows="1" dir="auto" aria-label={`${q} notes`}></textarea>
+              <textarea name={`issue.external.${k}.note`} data-sigla rows="1" dir="auto" aria-label={`${q} notes`}></textarea>
             </div>
           ))}
         </div>
@@ -153,7 +153,7 @@ const favours = (name: string) =>
             <div class="q">
               <div><b>{q}</b> <span class="small muted">{h}</span></div>
               <Fragment set:html={favours(`issue.internal.${k}.favours`)} />
-              <textarea name={`issue.internal.${k}.note`} rows="2" dir="auto" aria-label={`${q} notes`}></textarea>
+              <textarea name={`issue.internal.${k}.note`} data-sigla rows="2" dir="auto" aria-label={`${q} notes`}></textarea>
             </div>
           ))}
         </div>
@@ -177,7 +177,7 @@ const favours = (name: string) =>
             </select>
           </label>
         </div>
-        <label>Your reasons<textarea name="issue.weigh.reasons" rows="3" dir="auto" placeholder="Put the external and internal evidence together. Compare the UBS rating."></textarea></label>
+        <label>Your reasons<textarea name="issue.weigh.reasons" data-sigla rows="3" dir="auto" placeholder="Put the external and internal evidence together. Compare the UBS rating."></textarea></label>
         <p class="see small">See: <a href={g('guide/apparatus/#ratings')}>What the ratings tell you</a> · <a href={ex(5, 'weigh-it-up')}>Example: John 1:18</a></p>
       </section>
 
@@ -214,10 +214,13 @@ const favours = (name: string) =>
     </template>
 
     <div class="keys no-print" id="sigla-keys" hidden role="group" aria-label="Siglum symbols">
-      <p class="small muted">Tap a symbol, or type <kbd>P66</kbd>, <kbd>aleph</kbd>, <kbd>f13</kbd>: they change to 𝔓⁶⁶, א, ƒ¹³ when you leave the box. Tap <b>x²</b> to type small raised numbers.</p>
+      <p class="small muted">Tap a symbol, or type <kbd>P66</kbd>, <kbd>aleph</kbd>, <kbd>theta</kbd>, <kbd>f13</kbd>: they change to 𝔓⁶⁶, א, Θ, ƒ¹³ when you leave the box. Tap <b>x²</b> to type small raised numbers.</p>
       <div class="krow">
         {['𝔓', 'א', 'ƒ', 'ℓ', '*', 'ᶜ', 'ᵛⁱᵈ', 'ˢᵘᵖᵖ', 'Byz', 'Lect'].map((k) => <button type="button" data-k={k}>{k}</button>)}
         <button type="button" data-sup aria-pressed="false" title="Raised numbers on or off">x²</button>
+      </div>
+      <div class="krow">
+        {['Γ', 'Δ', 'Θ', 'Λ', 'Ξ', 'Π', 'Σ', 'Φ', 'Ψ', 'Ω', '⟦', '⟧', '♦'].map((k) => <button type="button" data-k={k}>{k}</button>)}
       </div>
       <div class="krow sup" hidden>
         {['¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹', '⁰'].map((k) => <button type="button" data-k={k}>{k}</button>)}
@@ -375,15 +378,17 @@ const favours = (name: string) =>
   const supRow = keys.querySelector<HTMLElement>('.sup')!;
   const supBtn = keys.querySelector<HTMLButtonElement>('[data-sup]')!;
   const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const GREEK: Record<string, string> = { gamma: 'Γ', delta: 'Δ', theta: 'Θ', lambda: 'Λ', xi: 'Ξ', pi: 'Π', sigma: 'Σ', phi: 'Φ', psi: 'Ψ', omega: 'Ω' };
   const sup = (d: string) => [...d].map((c) => SUP[+c]).join('');
   let target: HTMLTextAreaElement | null = null;
   const tidy = (s: string) => s
     .replace(/(^|[\s,;(])[Pp𝔓]\s?(\d+)(?=$|[\s,;)*])/gu, (_, a, d) => a + '𝔓' + sup(d))
     .replace(/(^|[\s,;(])(?:aleph|alef|ℵ)(?=$|[\s,;)*\d²¹³⁰-⁹])/giu, '$1א')
+    .replace(/(^|[\s,;(])(gamma|delta|theta|lambda|xi|pi|sigma|phi|psi|omega)(?=$|[\s,;)*])/giu, (_, a, w) => a + GREEK[w.toLowerCase()])
     .replace(/(^|[\s,;(])(?:f|ƒ|fam)\s?(1|13)(?=$|[\s,;)])/gu, (_, a, d) => a + 'ƒ' + sup(d));
   form.addEventListener('focusin', (e) => {
     const t = e.target as HTMLElement;
-    if (t instanceof HTMLTextAreaElement && t.hasAttribute('data-sigla')) { target = t; t.closest('label')!.after(keys); keys.hidden = false; }
+    if (t instanceof HTMLTextAreaElement && t.hasAttribute('data-sigla')) { target = t; (t.closest('label') ?? t).after(keys); keys.hidden = false; }
   });
   form.addEventListener('focusout', (e) => {
     const t = e.target as HTMLTextAreaElement;
@@ -431,6 +436,8 @@ const favours = (name: string) =>
   .btn:focus-within { outline: 2px solid var(--rubric); outline-offset: 2px; }
   .bar .btn { display: inline-block; margin: 0; font: 600 .9rem var(--sans); color: var(--ink); line-height: normal; }
   .bar button, .bar .btn { min-height: 2.4rem; }
+  ::placeholder { color: var(--ink-2); opacity: .65; font-style: italic; }
+  .q .keys { grid-column: 1 / -1; margin-top: 0; }
   .keys { margin: -.4rem 0 .8rem; padding: .5rem .6rem; border: 1px dashed var(--rule); border-radius: 8px; background: var(--paper-2); }
   .keys p { margin: 0 0 .4rem; }
   .keys kbd { font: .85em var(--sans); padding: 0 .2rem; border: 1px solid var(--rule); border-radius: 3px; }
@@ -450,7 +457,7 @@ const favours = (name: string) =>
   .see { margin: .9rem 0 0; padding-top: .6rem; border-top: 1px solid var(--rule); }
 
   label { display: block; font: 600 .85rem var(--sans); color: var(--ink-2); margin-bottom: .75rem; }
-  input:not([type="checkbox"]), select, textarea {
+  input:not([type="checkbox"]):not([type="file"]), select, textarea {
     display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .45rem .55rem;
     font: 400 1rem/1.4 var(--serif); color: var(--ink); background: var(--paper-2);
     border: 1px solid var(--rule); border-radius: 6px;
@@ -489,7 +496,7 @@ const favours = (name: string) =>
     :global(.construction), :global(.site-head), :global(.site-foot), .no-print, .bar, .see { display: none !important; }
     .wb { margin: 0; max-width: none; }
     .step, .card { break-inside: avoid-page; border-color: #999; padding: .5rem .7rem; margin-bottom: .6rem; }
-    input:not([type="checkbox"]), select, textarea { background: none; border: 0; border-bottom: 1px solid #999; border-radius: 0; padding: .15rem 0; appearance: none; overflow: visible; }
+    input:not([type="checkbox"]):not([type="file"]), select, textarea { background: none; border: 0; border-bottom: 1px solid #999; border-radius: 0; padding: .15rem 0; appearance: none; overflow: visible; }
     textarea { resize: none; }
     .about summary { list-style: none; }
   }

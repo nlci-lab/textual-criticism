@@ -208,10 +208,21 @@ const favours = (name: string) =>
           <label>Reading (Greek or other)<input data-f="text" dir="auto" lang="grc" /></label>
           <label>Meaning in your language<input data-f="gloss" dir="auto" /></label>
         </div>
-        <label>Who supports it<textarea data-f="support" rows="2" dir="auto" placeholder="e.g. 𝔓⁶⁶ 𝔓⁷⁵ ℵ* B"></textarea></label>
+        <label>Who supports it<textarea data-f="support" data-sigla rows="2" placeholder="e.g. 𝔓⁶⁶ 𝔓⁷⁵ א* B"></textarea></label>
         <label class="check"><input type="checkbox" data-f="inUbsText" /><span>This is the reading the UBS text prints</span></label>
       </li>
     </template>
+
+    <div class="keys no-print" id="sigla-keys" hidden role="group" aria-label="Siglum symbols">
+      <p class="small muted">Tap a symbol, or type <kbd>P66</kbd>, <kbd>aleph</kbd>, <kbd>f13</kbd>: they change to 𝔓⁶⁶, א, ƒ¹³ when you leave the box. Tap <b>x²</b> to type small raised numbers.</p>
+      <div class="krow">
+        {['𝔓', 'א', 'ƒ', 'ℓ', '*', 'ᶜ', 'ᵛⁱᵈ', 'ˢᵘᵖᵖ', 'Byz', 'Lect'].map((k) => <button type="button" data-k={k}>{k}</button>)}
+        <button type="button" data-sup aria-pressed="false" title="Raised numbers on or off">x²</button>
+      </div>
+      <div class="krow sup" hidden>
+        {['¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹', '⁰'].map((k) => <button type="button" data-k={k}>{k}</button>)}
+      </div>
+    </div>
   </div>
 </Base>
 
@@ -359,6 +370,44 @@ const favours = (name: string) =>
   fill(start);
   if (start.saved) say('Your last work is back from this browser.');
 
+  // Siglum help: a keypad under the focused "who supports it" box, and P66 -> 𝔓⁶⁶ when leaving it.
+  const keys = document.getElementById('sigla-keys')!;
+  const supRow = keys.querySelector<HTMLElement>('.sup')!;
+  const supBtn = keys.querySelector<HTMLButtonElement>('[data-sup]')!;
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = (d: string) => [...d].map((c) => SUP[+c]).join('');
+  let target: HTMLTextAreaElement | null = null;
+  const tidy = (s: string) => s
+    .replace(/(^|[\s,;(])[Pp𝔓]\s?(\d+)(?=$|[\s,;)*])/gu, (_, a, d) => a + '𝔓' + sup(d))
+    .replace(/(^|[\s,;(])(?:aleph|alef|ℵ)(?=$|[\s,;)*\d²¹³⁰-⁹])/giu, '$1א')
+    .replace(/(^|[\s,;(])(?:f|ƒ|fam)\s?(1|13)(?=$|[\s,;)])/gu, (_, a, d) => a + 'ƒ' + sup(d));
+  form.addEventListener('focusin', (e) => {
+    const t = e.target as HTMLElement;
+    if (t instanceof HTMLTextAreaElement && t.hasAttribute('data-sigla')) { target = t; t.closest('label')!.after(keys); keys.hidden = false; }
+  });
+  form.addEventListener('focusout', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (!t.hasAttribute?.('data-sigla')) return;
+    const v = tidy(t.value); if (v !== t.value) { t.value = v; save(); }
+    setTimeout(() => { if (document.activeElement !== target) keys.hidden = true; }, 0);
+  });
+  keys.addEventListener('mousedown', (e) => e.preventDefault());   // keep the cursor in the box
+  keys.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b || !target) return;
+    if (b.hasAttribute('data-sup')) { supRow.hidden = !supRow.hidden; b.setAttribute('aria-pressed', String(!supRow.hidden)); target.focus(); return; }
+    target.focus();
+    target.setRangeText(b.dataset.k!, target.selectionStart ?? target.value.length, target.selectionEnd ?? target.value.length, 'end');
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // Typed digits become raised while x² is on.
+  form.addEventListener('beforeinput', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (t !== target || supRow.hidden || e.inputType !== 'insertText' || !e.data || !/^\d+$/.test(e.data)) return;
+    e.preventDefault();
+    t.setRangeText(sup(e.data), t.selectionStart!, t.selectionEnd!, 'end');
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
   // Offline: a service worker scoped to this page; seed its cache with what this page just loaded.
   const { sw, scope } = (window as any).__wbSw;
   if ('serviceWorker' in navigator && 'caches' in window) {
@@ -380,6 +429,15 @@ const favours = (name: string) =>
   button, .btn { font: 600 .9rem var(--sans); padding: .45rem .85rem; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink); cursor: pointer; }
   button:hover, .btn:hover { border-color: var(--ink-2); }
   .btn:focus-within { outline: 2px solid var(--rubric); outline-offset: 2px; }
+  .bar .btn { display: inline-block; margin: 0; font: 600 .9rem var(--sans); color: var(--ink); line-height: normal; }
+  .bar button, .bar .btn { min-height: 2.4rem; }
+  .keys { margin: -.4rem 0 .8rem; padding: .5rem .6rem; border: 1px dashed var(--rule); border-radius: 8px; background: var(--paper-2); }
+  .keys p { margin: 0 0 .4rem; }
+  .keys kbd { font: .85em var(--sans); padding: 0 .2rem; border: 1px solid var(--rule); border-radius: 3px; }
+  .krow { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .krow + .krow { margin-top: .3rem; }
+  .krow button { min-width: 2.4rem; min-height: 2.4rem; padding: .2rem .45rem; font: 400 1.05rem var(--sigla); background: var(--paper); }
+  .krow [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .warn { background: var(--warn-bg); color: var(--warn-ink); padding: .6rem .8rem; border-radius: 6px; }
 
